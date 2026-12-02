@@ -35,6 +35,7 @@ rustc-ice-*.txt
 
 # Logs
 *.logs
+.logs/*
 
 # OS generated files
 .DS_Store
