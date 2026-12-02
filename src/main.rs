@@ -1,8 +1,9 @@
 mod api;
 mod core;
+mod services;
 
-use axum::http::{header, Method};
-use core::{config::AppConfig, state::AppState};
+use axum::http::{Method, header};
+use core::{config::AppConfig, http_client::HttpClient, state::AppState};
 use tower_http::{
     cors::{Any, CorsLayer},
     trace::TraceLayer,
@@ -19,14 +20,19 @@ async fn main() {
     let registry = tracing_subscriber::registry().with(env_filter);
 
     if config.rust_log_style.eq_ignore_ascii_case("json") {
-        registry.with(tracing_subscriber::fmt::layer().json()).init();
+        registry
+            .with(tracing_subscriber::fmt::layer().json())
+            .init();
     } else {
         registry.with(tracing_subscriber::fmt::layer()).init();
     }
 
-    tracing::info!(?config, "Starting Quotovault server");
+    tracing::info!(?config, "starting Quotovault server");
 
-    let state = AppState::new(config.clone());
+    let http_client = HttpClient::new(10, format!("{}/{}", config.app_name, config.app_version))
+        .expect("failed to initialize HTTP client");
+
+    let state = AppState::new(config.clone(), http_client);
 
     let cors = CorsLayer::new()
         .allow_origin(Any)
