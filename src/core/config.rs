@@ -1,3 +1,6 @@
+// Core modules for the application
+// /src/core/config.rs
+
 use std::env;
 use std::fmt;
 use std::net::SocketAddr;

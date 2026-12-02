@@ -1,30 +1,13 @@
+mod api;
 mod core;
 
-use axum::{routing::get, Json, Router};
-use core::config::AppConfig;
-use serde::Serialize;
-use tower_http::trace::TraceLayer;
+use axum::http::{header, Method};
+use core::{config::AppConfig, state::AppState};
+use tower_http::{
+    cors::{Any, CorsLayer},
+    trace::TraceLayer,
+};
 use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt};
-
-#[derive(Serialize)]
-struct HealthResponse {
-    status: &'static str,
-    service: String,
-    version: String,
-    environment: String,
-}
-
-async fn health_check(
-    axum::extract::State(config): axum::extract::State<AppConfig>,
-) -> Json<HealthResponse> {
-    tracing::info!("GET /health called");
-    Json(HealthResponse {
-        status: "ok",
-        service: config.app_name,
-        version: config.app_version,
-        environment: config.app_env.to_string(),
-    })
-}
 
 #[tokio::main]
 async fn main() {
@@ -41,15 +24,26 @@ async fn main() {
         registry.with(tracing_subscriber::fmt::layer()).init();
     }
 
-    tracing::info!(?config, "loaded application config");
+    tracing::info!(?config, "Starting Quotovault server");
 
-    let api_health_path = format!("{}/health", config.api_base_path.trim_end_matches('/'));
+    let state = AppState::new(config.clone());
 
-    let app = Router::new()
-        .route("/health", get(health_check))
-        .route(&api_health_path, get(health_check))
+    let cors = CorsLayer::new()
+        .allow_origin(Any)
+        .allow_methods([
+            Method::GET,
+            Method::POST,
+            Method::PUT,
+            Method::PATCH,
+            Method::DELETE,
+            Method::OPTIONS,
+        ])
+        .allow_headers([header::CONTENT_TYPE, header::AUTHORIZATION]);
+
+    let app = api::router(&config.api_base_path)
         .layer(TraceLayer::new_for_http())
-        .with_state(config.clone());
+        .layer(cors)
+        .with_state(state);
 
     let addr = config.socket_addr().expect("invalid socket address");
     tracing::info!("listening on http://{}", addr);
