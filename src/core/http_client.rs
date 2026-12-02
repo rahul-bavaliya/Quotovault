@@ -1,8 +1,8 @@
 // HTTP Client wrapper around `reqwest` with error handling and JSON support.
 // /src/core/http_client.rs
 
-use reqwest::{header::HeaderMap, Client, Method, RequestBuilder, Response, StatusCode};
-use serde::{de::DeserializeOwned, Serialize};
+use reqwest::{Client, Method, RequestBuilder, Response, StatusCode, header::HeaderMap};
+use serde::{Serialize, de::DeserializeOwned};
 use std::time::Duration;
 use thiserror::Error;
 

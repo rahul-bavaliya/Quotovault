@@ -51,6 +51,8 @@ pub struct AppConfig {
     pub postgres_port: u16,
     pub database_url: String,
     pub auth_secret: String,
+    pub nhtsa_api_base_url: String,
+    pub nhtsa_vin_decode_endpoint: String,
 }
 
 impl fmt::Debug for AppConfig {
@@ -73,16 +75,18 @@ impl fmt::Debug for AppConfig {
             .field("postgres_port", &self.postgres_port)
             .field("database_url", &self.database_url)
             .field("auth_secret", &self.auth_secret)
+            .field("nhtsa_api_base_url", &self.nhtsa_api_base_url)
+            .field("nhtsa_vin_decode_endpoint", &self.nhtsa_vin_decode_endpoint)
             .finish()
     }
 }
 
 impl AppConfig {
     pub fn load() -> Result<Self, ConfigError> {
-        if let Err(err) = dotenv::dotenv() {
-            if !err.not_found() {
-                return Err(ConfigError::DotEnv(err.to_string()));
-            }
+        if let Err(err) = dotenv::dotenv()
+            && !err.not_found()
+        {
+            return Err(ConfigError::DotEnv(err.to_string()));
         }
 
         let app_name = required("APP_NAME")?;
@@ -117,6 +121,10 @@ impl AppConfig {
         let database_url = required("DATABASE_URL")?;
 
         let auth_secret = required("AUTH_SECRET")?;
+        let nhtsa_api_base_url =
+            optional_or("NHTSA_API_BASE_URL", "https://vpic.nhtsa.dot.gov/api");
+        let nhtsa_vin_decode_endpoint =
+            optional_or("NHTSA_VIN_DECODE_ENDPOINT", "/vehicles/DecodeVinValues");
 
         Ok(Self {
             app_name,
@@ -136,6 +144,8 @@ impl AppConfig {
             postgres_port,
             database_url,
             auth_secret,
+            nhtsa_api_base_url,
+            nhtsa_vin_decode_endpoint,
         })
     }
 
@@ -180,8 +190,14 @@ fn required(key: &'static str) -> Result<String, ConfigError> {
 
 fn parse_port(key: &'static str) -> Result<u16, ConfigError> {
     let val = required(key)?;
-    val.parse::<u16>().map_err(|_| ConfigError::InvalidPort {
-        key,
-        value: val,
-    })
+    val.parse::<u16>()
+        .map_err(|_| ConfigError::InvalidPort { key, value: val })
+}
+
+fn optional_or(key: &'static str, default: &str) -> String {
+    env::var(key)
+        .ok()
+        .map(|v| v.trim().to_string())
+        .filter(|v| !v.is_empty())
+        .unwrap_or_else(|| default.to_string())
 }

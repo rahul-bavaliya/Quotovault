@@ -2,7 +2,7 @@
 // /src/api/health.rs
 
 use crate::core::state::AppState;
-use axum::{extract::State, routing::get, Json, Router};
+use axum::{Json, Router, extract::State, routing::get};
 use serde::Serialize;
 
 #[derive(Serialize)]
