@@ -8,8 +8,9 @@ use axum::{
     routing::get,
 };
 use serde::Deserialize;
+use utoipa::{IntoParams, ToSchema};
 
-#[derive(Deserialize)]
+#[derive(Deserialize, ToSchema, IntoParams)]
 pub struct VinDecodeQuery {
     pub model_year: Option<u16>,
 }
@@ -18,6 +19,20 @@ pub fn routes() -> Router<AppState> {
     Router::new().route("/vin/{vin}", get(decode_vin_handler))
 }
 
+#[utoipa::path(
+    get,
+    path = "/api/v1/vin/{vin}",
+    tag = "VIN",
+    params(
+        ("vin" = String, Path, description = "Vehicle Identification Number"),
+        ("model_year" = Option<u16>, Query, description = "Optional model year override")
+    ),
+    responses(
+        (status = 200, description = "Decoded VIN vehicle data", body = VinDecodeResult),
+        (status = 400, description = "Invalid VIN parameter"),
+        (status = 404, description = "No VIN decode results found")
+    )
+)]
 async fn decode_vin_handler(
     State(state): State<AppState>,
     Path(vin): Path<String>,

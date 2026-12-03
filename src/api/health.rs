@@ -4,8 +4,9 @@
 use crate::core::state::AppState;
 use axum::{Json, Router, extract::State, routing::get};
 use serde::Serialize;
+use utoipa::ToSchema;
 
-#[derive(Serialize)]
+#[derive(Serialize, ToSchema)]
 pub struct HealthResponse {
     pub status: &'static str,
     pub service: String,
@@ -17,6 +18,14 @@ pub fn routes() -> Router<AppState> {
     Router::new().route("/health", get(health_check))
 }
 
+#[utoipa::path(
+    get,
+    path = "/health",
+    tag = "Health",
+    responses(
+        (status = 200, description = "Service health status", body = HealthResponse)
+    )
+)]
 async fn health_check(State(state): State<AppState>) -> Json<HealthResponse> {
     tracing::info!("GET /health called");
     Json(HealthResponse {
