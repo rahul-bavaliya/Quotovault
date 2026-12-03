@@ -3,8 +3,9 @@
 
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
+use utoipa::ToSchema;
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, ToSchema)]
 #[serde(rename_all = "PascalCase")]
 pub struct NhtsaVariableItem {
     pub value: Option<String>,
@@ -13,7 +14,7 @@ pub struct NhtsaVariableItem {
     pub variable_id: u32,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, ToSchema)]
 #[serde(rename_all = "PascalCase")]
 pub struct NhtsaDecodeResponse {
     pub count: usize,
@@ -22,7 +23,7 @@ pub struct NhtsaDecodeResponse {
     pub results: Vec<NhtsaVariableItem>,
 }
 
-#[derive(Clone, Debug, Default, Serialize)]
+#[derive(Clone, Debug, Default, Serialize, ToSchema)]
 pub struct DecodedVinRecord {
     pub vin: Option<String>,
     pub make: Option<String>,
@@ -47,7 +48,7 @@ pub struct DecodedVinRecord {
     pub error_text: Option<String>,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, ToSchema)]
 pub struct VinDecodeResult {
     pub vin: String,
     pub search_criteria: Option<String>,

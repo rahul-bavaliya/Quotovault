@@ -1,5 +1,7 @@
 use crate::core::http_client::{HttpClient, HttpClientError};
-use crate::services::nhtsa_vin_decode::models::{DecodedVinRecord, NhtsaDecodeResponse, VinDecodeResult};
+use crate::services::nhtsa_vin_decode::models::{
+    DecodedVinRecord, NhtsaDecodeResponse, VinDecodeResult,
+};
 use thiserror::Error;
 
 #[derive(Debug, Error)]
@@ -30,9 +32,7 @@ pub async fn decode_vin(
         query_params.push(("modelyear", year.to_string()));
     }
 
-    let parsed: NhtsaDecodeResponse = client
-        .get_json(&url, Some(&query_params), None)
-        .await?;
+    let parsed: NhtsaDecodeResponse = client.get_json(&url, Some(&query_params), None).await?;
 
     if parsed.results.is_empty() {
         return Err(NhtsaError::EmptyResults);
