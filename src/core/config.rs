@@ -5,7 +5,7 @@ use std::env;
 use std::fmt;
 use std::net::SocketAddr;
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub enum AppEnv {
     Development,
     Production,
@@ -50,6 +50,7 @@ pub struct AppConfig {
     pub postgres_host: String,
     pub postgres_port: u16,
     pub database_url: String,
+    pub database_ssl_mode: String,
     pub auth_secret: String,
     pub nhtsa_api_base_url: String,
     pub nhtsa_vin_decode_endpoint: String,
@@ -69,12 +70,13 @@ impl fmt::Debug for AppConfig {
             .field("rust_log_style", &self.rust_log_style)
             .field("rust_log", &self.rust_log)
             .field("postgres_user", &self.postgres_user)
-            .field("postgres_password", &self.postgres_password)
+            .field("postgres_password", &"[REDACTED]")
             .field("postgres_db", &self.postgres_db)
             .field("postgres_host", &self.postgres_host)
             .field("postgres_port", &self.postgres_port)
-            .field("database_url", &self.database_url)
-            .field("auth_secret", &self.auth_secret)
+            .field("database_url", &redact_database_url(&self.database_url))
+            .field("database_ssl_mode", &self.database_ssl_mode)
+            .field("auth_secret", &"[REDACTED]")
             .field("nhtsa_api_base_url", &self.nhtsa_api_base_url)
             .field("nhtsa_vin_decode_endpoint", &self.nhtsa_vin_decode_endpoint)
             .finish()
@@ -120,6 +122,12 @@ impl AppConfig {
         let postgres_port = parse_port("POSTGRES_PORT")?;
         let database_url = required("DATABASE_URL")?;
 
+        let default_ssl_mode = match app_env {
+            AppEnv::Production => "require",
+            AppEnv::Development | AppEnv::Other(_) => "prefer",
+        };
+        let database_ssl_mode = optional_or("DATABASE_SSL_MODE", default_ssl_mode);
+
         let auth_secret = required("AUTH_SECRET")?;
         let nhtsa_api_base_url =
             optional_or("NHTSA_API_BASE_URL", "https://vpic.nhtsa.dot.gov/api");
@@ -143,6 +151,7 @@ impl AppConfig {
             postgres_host,
             postgres_port,
             database_url,
+            database_ssl_mode,
             auth_secret,
             nhtsa_api_base_url,
             nhtsa_vin_decode_endpoint,
@@ -155,6 +164,21 @@ impl AppConfig {
             .parse::<SocketAddr>()
             .map_err(|_| ConfigError::InvalidSocketAddr(target))
     }
+}
+
+fn redact_database_url(url: &str) -> String {
+    let Some(scheme_end) = url.find("://") else {
+        return "[REDACTED]".to_string();
+    };
+    let after_scheme = &url[scheme_end + 3..];
+    let Some(at_pos) = after_scheme.find('@') else {
+        return url.to_string();
+    };
+    format!(
+        "{}://***:***@{}",
+        &url[..scheme_end],
+        &after_scheme[at_pos + 1..]
+    )
 }
 
 #[derive(Debug)]

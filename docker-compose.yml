@@ -12,7 +12,7 @@ services:
     ports:
       - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
     volumes:
-      - quotovault_pgdata:/var/lib/postgresql
+      - quotovault_pgdata:/var/lib/postgresql/data
       # Optional init script (runs only on first initialization of an empty volume):
       # - ./migrations/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
     healthcheck:
