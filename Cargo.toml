@@ -6,15 +6,20 @@ edition = "2024"
 [dependencies]
 anyhow = "1.0.105"
 axum = "0.8.9"
+diesel = { version = "2.4.0", features = ["postgres"] }
+diesel-async = { version = "0.10.0", features = ["postgres", "deadpool"] }
 dotenv = "0.15.0"
 reqwest = { version = "0.13.5", features = ["json", "query"] }
+rustls = { version = "0.23.48", default-features = false, features = ["aws_lc_rs", "std", "tls12"] }
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.154"
-sqlx = { version = "0.9.1", features = ["runtime-tokio", "postgres"] }
 thiserror = "2.0.21"
 tokio = { version = "1.54.1", features = ["full"] }
+tokio-postgres = "0.7.19"
+tokio-postgres-rustls = { version = "0.14.0", features = ["aws-lc-rs"] }
 tower-http = { version = "0.7.1", features = ["cors", "trace"] }
 tracing = "0.1.44"
 tracing-subscriber = { version = "0.3.23", features = ["env-filter", "fmt", "json"] }
 utoipa = "6.0.0"
 utoipa-swagger-ui = { version = "10.0.2", features = ["axum"] }
+webpki-roots = "1.0.12"
